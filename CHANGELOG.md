@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0 — 2026-11-26
+- Interface in **English**, with an **Italian translation chosen automatically**
+  from the phpList admin language (`lang/it.php`; numbers in the admin
+  language's format). More languages: add `lang/<code>.php`.
+- The public `/go/` pages follow the visitor's browser language (English or
+  Italian).
+- New installations create the no-delete triggers with English messages;
+  existing triggers are left as they are.
+- Tests: paths and database passed through environment variables.
+
 ## 1.1.0 — 2026-11-24
 - **Aggregate, anonymous open counting**, optional and **off by default**: pixel
   `/go/o/<campaign-token>.gif` identical for every recipient of a campaign,

@@ -26,6 +26,35 @@ if (function_exists('header_remove')) {
     header_remove('X-Powered-By');
 }
 
+/**
+ * Visitor-facing texts. This endpoint does not load phpList, so the language comes from the
+ * browser (Accept-Language): Italian if it is the visitor's first choice, English otherwise.
+ * Add a language by adding a column here.
+ */
+function ac_lang()
+{
+    static $lang = null;
+    if ($lang === null) {
+        $accept = isset($_SERVER['HTTP_ACCEPT_LANGUAGE']) ? strtolower(trim($_SERVER['HTTP_ACCEPT_LANGUAGE'])) : '';
+        $lang = preg_match('/^it\b/', $accept) ? 'it' : 'en';
+    }
+
+    return $lang;
+}
+
+function ac_text($key)
+{
+    $texts = array(
+        'continue' => array('en' => 'Continue', 'it' => 'Continua'),
+        'method_title' => array('en' => 'Method not allowed', 'it' => 'Metodo non consentito'),
+        'method_text' => array('en' => 'This address only accepts GET requests.', 'it' => 'Questo indirizzo accetta solo richieste GET.'),
+        'down_title' => array('en' => 'Service temporarily unavailable', 'it' => 'Servizio momentaneamente non disponibile'),
+        'down_text' => array('en' => 'We cannot open the link right now. Please try again in a few minutes.', 'it' => 'Non riusciamo ad aprire il link in questo momento. Riprova tra qualche minuto.'),
+    );
+
+    return isset($texts[$key][ac_lang()]) ? $texts[$key][ac_lang()] : $texts[$key]['en'];
+}
+
 function ac_page($code, $title, $text)
 {
     http_response_code($code);
@@ -34,7 +63,7 @@ function ac_page($code, $title, $text)
     header('Referrer-Policy: no-referrer');
     header('X-Robots-Tag: noindex, nofollow');
     if ($_SERVER['REQUEST_METHOD'] !== 'HEAD') {
-        echo '<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
+        echo '<!doctype html><html lang="', ac_lang(), '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
             '<meta name="robots" content="noindex"><title>', htmlspecialchars($title), '</title>',
             '<style>body{font-family:system-ui,sans-serif;max-width:36em;margin:4em auto;padding:0 1em;color:#222}</style></head><body>',
             '<h1>', htmlspecialchars($title), '</h1><p>', htmlspecialchars($text), '</p></body></html>';
@@ -198,7 +227,7 @@ function ac_missing($cfg, $token)
     header('Location: '.ac_location($home), true, 302);
     header('Content-Type: text/html; charset=utf-8');
     if ($_SERVER['REQUEST_METHOD'] !== 'HEAD') {
-        echo '<!doctype html><title>Redirect</title><a href="', htmlspecialchars(ac_location($home)), '">Continua</a>';
+        echo '<!doctype html><title>Redirect</title><a href="', htmlspecialchars(ac_location($home)), '">', htmlspecialchars(ac_text('continue')), '</a>';
     }
     exit;
 }
@@ -208,7 +237,7 @@ function ac_missing($cfg, $token)
 $method = isset($_SERVER['REQUEST_METHOD']) ? $_SERVER['REQUEST_METHOD'] : 'GET';
 if ($method !== 'GET' && $method !== 'HEAD') {
     header('Allow: GET, HEAD');
-    ac_page(405, 'Metodo non consentito', 'Questo indirizzo accetta solo richieste GET.');
+    ac_page(405, ac_text('method_title'), ac_text('method_text'));
 }
 
 $cfg = ac_config();
@@ -286,7 +315,7 @@ if ($url === null || $url === '') {
     if ($dbOk) {
         ac_missing($cfg, $token);
     }
-    ac_page(503, 'Servizio momentaneamente non disponibile', 'Non riusciamo ad aprire il link in questo momento. Riprova tra qualche minuto.');
+    ac_page(503, ac_text('down_title'), ac_text('down_text'));
 }
 if (!preg_match('#^https?://#i', $url)) {
     ac_missing($cfg, $token);
@@ -299,5 +328,5 @@ header('X-Robots-Tag: noindex, nofollow');
 header('Location: '.ac_location($url), true, 302);
 header('Content-Type: text/html; charset=utf-8');
 if ($method !== 'HEAD') {
-    echo '<!doctype html><title>Redirect</title><a href="', htmlspecialchars(ac_location($url)), '">Continua</a>';
+    echo '<!doctype html><title>Redirect</title><a href="', htmlspecialchars(ac_location($url)), '">', htmlspecialchars(ac_text('continue')), '</a>';
 }

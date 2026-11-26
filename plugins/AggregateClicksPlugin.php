@@ -1,21 +1,21 @@
 <?php
 /**
- * AggregateClicksPlugin per phpList 3.6.x
+ * AggregateClicksPlugin for phpList 3.6.6 - 3.7.0
  *
- * Statistiche dei clic SOLO aggregate: ogni link http/https di una campagna diventa
- * <base>/go/<token>, uguale per tutti i destinatari. L'endpoint /go/ conta i clic per
- * link e per giorno senza salvare nulla della richiesta (IP, user agent, referer, cookie).
+ * Click statistics that are ONLY aggregate: every http/https link of a campaign becomes
+ * <base>/go/<token>, the same for every recipient. The /go/ endpoint counts clicks per
+ * link and per day and stores nothing about the request (IP, user agent, referrer, cookie).
  *
- * Dalla 1.1.0, opzionale (impostazione aggregateclicks_open_pixel, predefinito NO): conteggio
- * aggregato e anonimo delle aperture. In fondo alla parte HTML (mai nel testo) un'immagine 1x1
- * <base>/go/o/<token-campagna>.gif, IDENTICA per tutti i destinatari della campagna; /go/o/
- * conta solo per (campagna, giorno), senza salvare nulla della richiesta.
+ * Since 1.1.0, optional (setting aggregateclicks_open_pixel, default NO): aggregate and
+ * anonymous open counting. At the end of the HTML part (never the text part) a 1x1 image
+ * <base>/go/o/<campaign-token>.gif, IDENTICAL for every recipient of the campaign; /go/o/
+ * counts per (campaign, day) only, storing nothing about the request.
  *
- * Il plugin non cancella MAI righe dalla tabella dei link (nemmeno quando si elimina una campagna):
- * ogni token finito in una email deve continuare a funzionare. Un trigger nel DB rifiuta i DELETE.
+ * The plugin NEVER deletes rows from the link table (not even when a campaign is deleted):
+ * every token that went out in an e-mail must keep working. A database trigger refuses DELETE.
  *
- * Vedi AggregateClicksPlugin/README.md per installazione, configurazione e disinstallazione.
- * Compatibile phpList 3.6.6 - 3.7.0, PHP 7.2 - 8.3.
+ * The interface is in English, translated through lang/<language>.php (see t()).
+ * See README.md for installation, configuration and removal. PHP 7.2 - 8.3.
  */
 if (!defined('PHPLISTINIT')) {
     exit;
@@ -23,15 +23,15 @@ if (!defined('PHPLISTINIT')) {
 
 class AggregateClicksPlugin extends phplistPlugin
 {
-    const PLUGIN_VERSION = '1.1.0';
+    const PLUGIN_VERSION = '1.2.0';
     /** versione dello schema del DB: se quella salvata e' piu' vecchia, le tabelle mancanti si creano da sole */
     const SCHEMA_VERSION = 2;
 
     public $name = 'Aggregate Clicks';
     public $version = self::PLUGIN_VERSION;
-    public $authors = 'OneCoffee';
-    public $description = 'Statistiche dei clic (e, se attivato, delle aperture) solo aggregate: URL /go/ identici per tutti i destinatari, nessun dato personale.';
-    public $documentationUrl = '';
+    public $authors = 'Alberto Santambrogio (OneCoffee)';
+    public $description = 'Aggregate click (and, if enabled, open) statistics only: /go/ URLs identical for every recipient, no personal data.';
+    public $documentationUrl = 'https://github.com/albertosantambrogio/phplist-plugin-aggregate-clicks';
     public $enabled = 1;
     // priorita' bassa = gli hook di invio girano dopo quelli degli altri plugin
     public $priority = 1;
@@ -42,7 +42,7 @@ class AggregateClicksPlugin extends phplistPlugin
         'stats' => array('category' => 'statistics'),
     );
     public $pageTitles = array(
-        'stats' => 'Clic aggregati',
+        'stats' => 'Aggregate clicks',
     );
     public $DBstruct = array(
         'link' => array(
@@ -90,34 +90,37 @@ class AggregateClicksPlugin extends phplistPlugin
     public function __construct()
     {
         $this->coderoot = dirname(__FILE__).'/AggregateClicksPlugin/';
+        $category = self::t('Aggregate clicks');
+        $this->description = self::t($this->description);
+        $this->pageTitles['stats'] = self::t($this->pageTitles['stats']);
         $this->settings = array(
             'aggregateclicks_base_url' => array(
-                'description' => 'Clic aggregati: URL base dei link di redirect, con la barra finale (es. https://www.example.org/go/). Vuoto = https://<sito>/go/',
+                'description' => self::t('Aggregate clicks: base URL of the redirect links, with the trailing slash (e.g. https://www.example.org/go/). Empty = https://<site>/go/'),
                 'type' => 'text',
                 'value' => '',
                 'allowempty' => true,
-                'category' => 'Clic aggregati',
+                'category' => $category,
             ),
             'aggregateclicks_cache_dir' => array(
-                'description' => 'Clic aggregati: cartella fuori dal webroot con la copia dei link, usata da /go/ se il database non risponde (vuoto = nessuna copia)',
+                'description' => self::t('Aggregate clicks: directory outside the web root holding a copy of the links, used by /go/ when the database does not answer (empty = no copy)'),
                 'type' => 'text',
                 'value' => '',
                 'allowempty' => true,
-                'category' => 'Clic aggregati',
+                'category' => $category,
             ),
             'aggregateclicks_open_pixel' => array(
-                'description' => 'Aperture aggregate: aggiungi alle email HTML il pixel anonimo /go/o/ (stesso URL per tutti i destinatari della campagna, nessun dato personale). Vale per i messaggi spediti dopo il cambio',
+                'description' => self::t('Aggregate opens: add the anonymous /go/o/ pixel to HTML e-mails (same URL for every recipient of the campaign, no personal data). Applies to messages sent after the change'),
                 'type' => 'boolean',
                 'value' => false,
                 'allowempty' => true,
-                'category' => 'Clic aggregati',
+                'category' => $category,
             ),
             'aggregateclicks_open_pixel_test_ids' => array(
-                'description' => 'Aperture aggregate: ID delle campagne di prova con il pixel attivo anche se l\'impostazione generale e\' disattivata (separati da virgola; vuoto = nessuna)',
+                'description' => self::t('Aggregate opens: IDs of test campaigns that get the pixel even while the general setting is off (comma-separated; empty = none)'),
                 'type' => 'text',
                 'value' => '',
                 'allowempty' => true,
-                'category' => 'Clic aggregati',
+                'category' => $category,
             ),
         );
         parent::__construct();
@@ -125,7 +128,81 @@ class AggregateClicksPlugin extends phplistPlugin
 
     public function adminmenu()
     {
-        return array('stats' => 'Clic aggregati');
+        return array('stats' => self::t('Aggregate clicks'));
+    }
+
+    // ------------------------------------------------------------------ translations
+
+    /** @var array|null translations of the current admin language (English text => translation) */
+    private static $strings = null;
+    /** @var string language code the translations were loaded for */
+    private static $lang = '';
+
+    /**
+     * phpList admin language: the I18N object if it exists yet, otherwise the session, otherwise the
+     * system default. Codes are phpList's ("it", "pt_BR", ...).
+     */
+    public static function language()
+    {
+        if (isset($GLOBALS['I18N']) && is_object($GLOBALS['I18N']) && !empty($GLOBALS['I18N']->language)) {
+            return (string) $GLOBALS['I18N']->language;
+        }
+        if (!empty($_SESSION['adminlanguage']['iso'])) {
+            return (string) $_SESSION['adminlanguage']['iso'];
+        }
+
+        return !empty($GLOBALS['default_system_language']) ? (string) $GLOBALS['default_system_language'] : 'en';
+    }
+
+    /** lang/<code>.php (e.g. pt_BR), then lang/<language>.php (pt); nothing for English. */
+    private static function strings()
+    {
+        $lang = self::language();
+        if (self::$strings !== null && self::$lang === $lang) {
+            return self::$strings;
+        }
+        self::$lang = $lang;
+        self::$strings = array();
+        $dir = dirname(__FILE__).'/AggregateClicksPlugin/lang/';
+        $base = strtolower(substr($lang, 0, 2));
+        foreach (array_unique(array(preg_replace('/[^A-Za-z_]/', '', $lang), $base)) as $code) {
+            if ($code !== '' && $code !== 'en' && is_file($dir.$code.'.php')) {
+                $strings = include $dir.$code.'.php';
+                if (is_array($strings)) {
+                    self::$strings = $strings;
+                    break;
+                }
+            }
+        }
+
+        return self::$strings;
+    }
+
+    /**
+     * Translate an English interface text; extra arguments are passed to vsprintf().
+     * Missing translations fall back to English.
+     */
+    public static function t($text)
+    {
+        $strings = self::strings();
+        $out = isset($strings[$text]) && $strings[$text] !== '' ? $strings[$text] : $text;
+        if (func_num_args() > 1) {
+            $args = func_get_args();
+            array_shift($args);
+            $out = vsprintf($out, $args);
+        }
+
+        return $out;
+    }
+
+    /** Number in the format of the admin language (the translation file may set the separators). */
+    public static function num($n, $decimals = 0)
+    {
+        $strings = self::strings();
+        $dec = isset($strings['__decimal_point']) ? $strings['__decimal_point'] : '.';
+        $thou = isset($strings['__thousands_sep']) ? $strings['__thousands_sep'] : ',';
+
+        return number_format((float) $n, $decimals, $dec, $thou);
     }
 
     // ------------------------------------------------------------------ installazione
@@ -173,8 +250,8 @@ class AggregateClicksPlugin extends phplistPlugin
             primary key (messageid,day)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8', 1);
         $this->createNoDeleteTrigger();
-        $this->createNoDeleteTrigger($this->campaignTable(), 'AggregateClicksPlugin: i token del pixel /go/o/ non si cancellano mai');
-        $this->createNoDeleteTrigger($this->openTable(), 'AggregateClicksPlugin: i contatori delle aperture non si cancellano mai');
+        $this->createNoDeleteTrigger($this->campaignTable(), 'AggregateClicksPlugin: /go/o/ pixel tokens are never deleted');
+        $this->createNoDeleteTrigger($this->openTable(), 'AggregateClicksPlugin: open counters are never deleted');
         SaveConfig('aggregateclicks_schema', self::SCHEMA_VERSION, 0);
     }
 
@@ -198,7 +275,7 @@ class AggregateClicksPlugin extends phplistPlugin
     public function createNoDeleteTrigger($table = null, $message = null)
     {
         $table = $table === null ? $this->linkTable() : $table;
-        $message = $message === null ? 'AggregateClicksPlugin: i link /go/ non si cancellano mai (romperebbero le email inviate)' : $message;
+        $message = $message === null ? 'AggregateClicksPlugin: /go/ links are never deleted (it would break e-mails already sent)' : $message;
         $exists = Sql_Fetch_Row_Query(sprintf("select count(*) from information_schema.triggers
             where trigger_schema = database() and trigger_name = '%s_nodelete'", sql_escape($table)), 1);
         if (!empty($exists[0])) {
@@ -352,7 +429,7 @@ class AggregateClicksPlugin extends phplistPlugin
         } catch (Throwable $e) {
             if (!$this->pixelErrorLogged) {
                 $this->pixelErrorLogged = true;
-                logEvent('AggregateClicksPlugin: pixel di apertura non aggiunto, campagna '.(int) $messageid.': '.$e->getMessage());
+                logEvent(self::t('AggregateClicksPlugin: open pixel not added, campaign %d: %s', (int) $messageid, $e->getMessage()));
             }
 
             return $content; // mai bloccare l'invio
@@ -373,7 +450,7 @@ class AggregateClicksPlugin extends phplistPlugin
         } catch (Throwable $e) {
             if (!$this->errorLogged) {
                 $this->errorLogged = true;
-                logEvent('AggregateClicksPlugin: errore nella riscrittura dei link, campagna '.(int) $messageid.' inviata con link diretti: '.$e->getMessage());
+                logEvent(self::t('AggregateClicksPlugin: link rewriting failed, campaign %d sent with direct links: %s', (int) $messageid, $e->getMessage()));
             }
 
             return $content; // mai bloccare l'invio
@@ -560,17 +637,17 @@ class AggregateClicksPlugin extends phplistPlugin
         }
         $parts = array();
         if ($t['links']) {
-            $parts[] = sprintf('%s clic totali, %s esclusi i bot (%d link)',
-                number_format($t['human'] + $t['bot'], 0, ',', '.'), number_format($t['human'], 0, ',', '.'), $t['links']);
+            $parts[] = self::t('%s total clicks, %s excluding bots (%d links)',
+                self::num($t['human'] + $t['bot']), self::num($t['human']), $t['links']);
         }
         if ($o['total']) {
-            $parts[] = sprintf('aperture (stima): %s totali, %s escluse le automatiche',
-                number_format($o['total'], 0, ',', '.'), number_format($o['human'], 0, ',', '.'));
+            $parts[] = self::t('opens (estimate): %s total, %s excluding automatic ones',
+                self::num($o['total']), self::num($o['human']));
         }
 
         return array(
-            $o['total'] ? 'Clic e aperture aggregati' : 'Clic aggregati',
-            implode('<br/>', $parts).sprintf(' &ndash; <a href="%s">dettaglio</a>', $this->statsUrl($messageid)),
+            $o['total'] ? self::t('Aggregate clicks and opens') : self::t('Aggregate clicks'),
+            implode('<br/>', $parts).sprintf(' &ndash; <a href="%s">%s</a>', $this->statsUrl($messageid), htmlspecialchars(self::t('details'))),
         );
     }
 
@@ -594,10 +671,10 @@ class AggregateClicksPlugin extends phplistPlugin
         }
         $out = '';
         if ($t['links']) {
-            $out .= sprintf('<br/><a href="%s">Clic aggregati: %s</a>', $this->statsUrl($id), number_format($t['human'] + $t['bot'], 0, ',', '.'));
+            $out .= sprintf('<br/><a href="%s">%s</a>', $this->statsUrl($id), htmlspecialchars(self::t('Aggregate clicks: %s', self::num($t['human'] + $t['bot']))));
         }
         if ($o['total']) {
-            $out .= sprintf('<br/><a href="%s">Aperture (stima): %s</a>', $this->statsUrl($id), number_format($o['total'], 0, ',', '.'));
+            $out .= sprintf('<br/><a href="%s">%s</a>', $this->statsUrl($id), htmlspecialchars(self::t('Opens (estimate): %s', self::num($o['total']))));
         }
 
         return $out;

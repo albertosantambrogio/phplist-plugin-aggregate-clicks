@@ -1,8 +1,9 @@
-# Aggregate Clicks — statistiche di clic e aperture per phpList, senza tracciare le persone (versione 1.1.0)
+# Aggregate Clicks — statistiche di clic e aperture per phpList, senza tracciare le persone (versione 1.2.0)
 
 *[Read in English](README.md)*
 
 Storico versioni (dettagli in [CHANGELOG.md](CHANGELOG.md)):
+- **1.2.0** (26/11/2026): interfaccia in **inglese con traduzione italiana automatica** (lingua dell'admin di phpList, file `lang/it.php`); le pagine pubbliche di `/go/` seguono la lingua del browser. In italiano i testi restano quelli di prima.
 - **1.1.0** (24/11/2026): **conteggio aggregato e anonimo delle aperture**, facoltativo e **disattivato per impostazione predefinita**: pixel `/go/o/<token-campagna>.gif` identico per tutti i destinatari della campagna, contatori solo per campagna e giorno, `/go/o/` escluso dagli access log e da mod_evasive. Statistiche delle aperture nella pagina del plugin, nel dettaglio campagna e nella colonna di stato delle campagne sospese. Trigger «non si cancella» anche sulle tabelle nuove. Vedi «Aperture aggregate».
 - **1.0.2** (21/11/2026): le righe dei link **non si cancellano mai** (trigger `…_link_nodelete` che rifiuta i DELETE; tolte dal README le istruzioni che cancellavano righe); un link inesistente o malformato non mostra più «Link non trovato» ma **reindirizza alla home** (`fallback_url`) e annota data e token in `missing.log`; tollerata la punteggiatura in coda al token.
 - **1.0.1** (20/11/2026): `messageStatus` non restituisce più nulla per le campagne in invio (prima nascondeva velocità e ETA di phpList).
@@ -77,6 +78,13 @@ L'URL pubblico non cambia e `open.php` legge il token dall'URI originale. Resta 
 **Statistiche.** Pagina del plugin: nell'elenco le colonne «Aperture (stima, totali)» ed «escluse le automatiche», ciascuna con la sua percentuale sugli inviati («Aperture/inviati», come «Clic/inviati»; contando anche le aperture ripetute può superare il 100%); nel dettaglio, i totali con le stesse percentuali e l'andamento per giorno. Dettaglio campagna di phpList: riga «Clic e aperture aggregati». Lista campagne: aperture accanto ai clic per le campagne **sospese**; per quelle **in invio** il plugin non restituisce nulla, per non togliere velocità ed ETA di phpList (vedi «Pagina statistiche»). Accanto ai dati c'è sempre la nota: *«Stima aggregata: Apple Mail e altri client aprono automaticamente le e-mail; il dato non distingue persone né aperture ripetute.»*
 
 **Limiti.** È una stima. Apple Mail scarica le immagini al recapito anche se la mail non viene letta; Gmail le scarica alla prima apertura e poi le tiene in cache; molti client bloccano le immagini; la stessa persona che apre tre volte conta tre aperture. La colonna «automatiche» è una stima per difetto: un proxy con uno user agent da browser non è riconoscibile.
+
+## Traduzioni
+L'interfaccia è scritta in inglese. Se la lingua dell'admin di phpList è l'italiano, i testi vengono da `plugins/AggregateClicksPlugin/lang/it.php` e i numeri usano il formato italiano (1.234,56). Le pagine pubbliche di `/go/` (che i destinatari vedono solo se il database non risponde o con un metodo sbagliato) seguono la lingua del browser.
+
+Per aggiungere una lingua basta copiare `lang/it.php` in `lang/<codice>.php` (il codice lingua di phpList, es. `fr`, `de`, `pt_BR`) e tradurre i valori, lasciando i segnaposto `%s`/`%d`.
+
+**Trigger già esistenti:** chi aggiorna dalla 1.1.0 tiene i trigger creati allora, con il messaggio in italiano; le installazioni nuove li creano con il messaggio in inglese. Il comportamento è identico.
 
 ## Tabelle (InnoDB, create all'attivazione)
 - `<prefix>AggregateClicksPlugin_link`: `id`, `token` (univoco), `messageid`, `urlhash` (sha1, univoco con messageid), `url`, `created`

@@ -7,8 +7,8 @@ set -u
 V=${1:-php}
 # php-cgi to use: PHP_CGI, or the cPanel EasyApache one when the argument is "ea-phpNN".
 case "$V" in ea-php*) CGI=${PHP_CGI:-/opt/cpanel/$V/root/usr/bin/php-cgi};; *) CGI=${PHP_CGI:-php-cgi};; esac
-HERE=$(cd "$(dirname "$0")" && pwd)
-EP=${EP:-$HERE/../plugins/AggregateClicksPlugin/go/open.php}
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+EP=${EP:-$ROOT/plugins/AggregateClicksPlugin/go/open.php}
 DB=${DB:?set DB to the phpList database name (the test uses separate actest_ tables)}
 PHPLIST_CONFIG=${PHPLIST_CONFIG:?set PHPLIST_CONFIG to the path of phpList config.php}
 OWNER=${OWNER:-$(id -un)}
@@ -86,7 +86,7 @@ ok "$(counts 900002)" "60 0" "60 richieste in parallelo: 60 aperture, nessuna pe
 for t in campaign open; do
   err=$($M -e "start transaction; delete from phplist_AggregateClicksPlugin_$t limit 1; rollback;" 2>&1)
   rows=$($M -e "select count(*) from phplist_AggregateClicksPlugin_$t")
-  case "$err" in *"non si cancellano mai"*) ok 1 1 "trigger _nodelete attivo su _$t";;
+  case "$err" in *"non si cancellano mai"*|*"never deleted"*) ok 1 1 "trigger _nodelete attivo su _$t";;
     *) if [ "$rows" = 0 ]; then ok "$($M -e "select count(*) from information_schema.triggers where trigger_schema=database() and trigger_name='phplist_AggregateClicksPlugin_${t}_nodelete'")" 1 "trigger _nodelete presente su _$t (tabella vuota)"; else ok "$err" "errore del trigger" "trigger _nodelete attivo su _$t"; fi;;
   esac
 done

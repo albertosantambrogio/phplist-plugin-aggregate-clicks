@@ -7,8 +7,8 @@ set -u
 V=${1:-php}
 # php-cgi to use: PHP_CGI, or the cPanel EasyApache one when the argument is "ea-phpNN".
 case "$V" in ea-php*) CGI=${PHP_CGI:-/opt/cpanel/$V/root/usr/bin/php-cgi};; *) CGI=${PHP_CGI:-php-cgi};; esac
-HERE=$(cd "$(dirname "$0")" && pwd)
-EP=${EP:-$HERE/../plugins/AggregateClicksPlugin/go/index.php}
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+EP=${EP:-$ROOT/plugins/AggregateClicksPlugin/go/index.php}
 DB=${DB:?set DB to the phpList database name (the test uses separate actest_ tables)}
 PHPLIST_CONFIG=${PHPLIST_CONFIG:?set PHPLIST_CONFIG to the path of phpList config.php}
 W=$(mktemp -d /tmp/actest.XXXXXX); chmod 755 $W
@@ -77,7 +77,7 @@ ok "$(echo "$out" | grep -ci 'warning\|notice\|deprecated\|fatal')" 0 "nessun wa
 # trigger sulle tabelle vere
 # su una riga vera ma dentro una transazione annullata: se il trigger mancasse, la riga tornerebbe comunque
 err=$($M -e "start transaction; delete from phplist_AggregateClicksPlugin_link order by id limit 1; rollback;" 2>&1)
-case "$err" in *"non si cancellano mai"*) ok 1 1 "trigger _nodelete attivo sulla tabella vera";; *) ok "$err" "errore del trigger" "trigger _nodelete attivo sulla tabella vera";; esac
+case "$err" in *"non si cancellano mai"*|*"never deleted"*) ok 1 1 "trigger _nodelete attivo sulla tabella vera";; *) ok "$err" "errore del trigger" "trigger _nodelete attivo sulla tabella vera";; esac
 $M -e "drop table ${T}_link, ${T}_click"
 rm -rf $W
 echo; echo "$V: $pass ok, $fail falliti"

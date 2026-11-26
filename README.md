@@ -22,9 +22,10 @@ tracking pixels in mind (an element identical for all recipients, not linked
 to the individual, no technical data kept), and is useful to anyone who wants
 campaign statistics without profiling subscribers.
 
-> **Status:** 1.1.0, in production on two phpList 3.7.0 installations since
-> November 2026. The admin interface and code comments are currently in
-> **Italian**; an English interface is planned (contributions welcome).
+> **Status:** 1.2.0. The plugin has been in production on two phpList 3.7.0
+> installations since November 2026 (1.1.0; 1.2.0 adds the translations).
+> Interface in **English** and **Italian**, chosen automatically from the
+> phpList admin language; some code comments are still in Italian.
 
 ## Features
 
@@ -49,7 +50,7 @@ campaign statistics without profiling subscribers.
   campaign, the pixel is appended at the end of the HTML part only, never to
   the text part. Two counters: all opens and the ones recognisable as automatic
   (Apple Mail Privacy Protection, Gmail image proxy, Yahoo proxy, scanners).
-- **Statistics page** (Statistics → "Clic aggregati"): per campaign sent,
+- **Statistics page** (Statistics → "Aggregate clicks"): per campaign sent,
   clicks, clicks excluding bots, click/sent ratio, opens; per link and per day
   detail, CSV export, search by campaign. A line in phpList's campaign detail
   and in the campaign list for suspended campaigns.
@@ -108,7 +109,7 @@ tests/                                        unit and endpoint tests
    `missing.log`.
 5. **Enable** the plugin in phpList (Config → Plugins). Tables are created as
    InnoDB, together with the no-delete triggers.
-6. **Settings** (Config → Settings → "Clic aggregati"):
+6. **Settings** (Config → Settings → "Aggregate clicks"):
    - `aggregateclicks_base_url`, e.g. `https://example.org/go/` (empty =
      `https://<website>/go/`);
    - `aggregateclicks_cache_dir`, same value as `cache_dir`;
@@ -142,6 +143,18 @@ the SSL virtual host makes the URI unique without changing the public URL:
 </IfModule>
 ```
 
+## Translations
+
+The interface is written in English. When the phpList admin language is
+Italian, texts come from `plugins/AggregateClicksPlugin/lang/it.php`, and
+numbers use the Italian format (1.234,56). The public `/go/` pages (shown to
+recipients only if the database is down or the method is wrong) follow the
+visitor's browser language.
+
+To add a language, copy `lang/it.php` to `lang/<code>.php` (the phpList
+language code, e.g. `fr`, `de`, `pt_BR`) and translate the values, keeping
+`%s`/`%d` placeholders. Pull requests are welcome.
+
 ## Tables
 
 | table | content |
@@ -165,7 +178,7 @@ administrator:
 
 ```sql
 CREATE TRIGGER phplist_AggregateClicksPlugin_link_nodelete BEFORE DELETE ON phplist_AggregateClicksPlugin_link
-  FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'AggregateClicksPlugin: i link /go/ non si cancellano mai (romperebbero le email inviate)';
+  FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'AggregateClicksPlugin: /go/ links are never deleted (it would break e-mails already sent)';
 ```
 
 Check them after every restore or migration (some exports skip triggers):
