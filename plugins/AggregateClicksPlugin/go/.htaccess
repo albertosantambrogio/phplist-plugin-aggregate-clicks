@@ -1,0 +1,19 @@
+# AggregateClicksPlugin - endpoint /go/<token> e (dalla 1.1.0) pixel /go/o/<token-campagna>.gif
+# - /go/o/... passa da open.php: risponde sempre con una GIF 1x1 e conta solo per (campagna, giorno).
+# - Tutto il resto sotto /go/ passa da index.php: un token inesistente o malformato
+#   (anche con punteggiatura in coda, es. "/go/AbC123xyz09.") viene reindirizzato alla home.
+Options -Indexes
+DirectoryIndex index.php
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^o(/|$) open.php [L]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^(.*)$ index.php?id=$1 [L,QSA,B]
+</IfModule>
+# niente cache aggiunta da Apache (un ExpiresByType image/gif del docroot darebbe al pixel un anno di cache)
+<IfModule mod_expires.c>
+    ExpiresActive Off
+</IfModule>
+<FilesMatch "\.(md|txt|sample\.php|bak|orig|log)$">
+    Require all denied
+</FilesMatch>

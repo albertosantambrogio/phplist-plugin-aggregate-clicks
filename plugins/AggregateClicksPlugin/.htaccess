@@ -1,0 +1,5 @@
+# Sorgenti del plugin: nessun accesso web (l endpoint pubblico e' <docroot>/go/)
+Require all denied
+<FilesMatch ".*">
+    Require all denied
+</FilesMatch>
